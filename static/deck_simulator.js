@@ -205,28 +205,6 @@ function formatCalcResult(result){
   const lines = [];
   lines.push(`成功確率: ${result.probability.toFixed(1)}%`);
   lines.push(`試行回数: ${result.simulations}回（成功 ${result.success}回 / 失敗 ${result.failure}回）`);
-  lines.push('');
-  lines.push(`デッキ枚数: ${result.deckCount}枚`);
-  lines.push(`初手枚数: ${result.handCount}枚`);
-  lines.push(`リソース枚数: ${result.resourceCount}枚`);
-  lines.push('');
-  lines.push('登録カード数:');
-  Object.keys(TYPE_META).forEach(type => {
-    const list = result.records?.[type] ?? [];
-    lines.push(`  ${TYPE_META[type].fullLabel}: ${list.length}種類`);
-  });
-
-  const priority = [...(result.priority ?? [])].sort((a, b) => a.order - b.order);
-  lines.push('');
-  if(priority.length === 0){
-    lines.push('優先順位: 未設定');
-  } else {
-    lines.push('優先順位:');
-    priority.forEach(rec => {
-      const name = rec.name?.trim() ? rec.name : '（未入力）';
-      lines.push(`  ${rec.order}. ${name}（${TYPE_META[rec.type].fullLabel}） ${rec.count}枚`);
-    });
-  }
 
   const appendHistory = (title, history) => {
     lines.push('');
