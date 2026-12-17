@@ -46,14 +46,40 @@ def calculate_probability(
     }
 
 
+# 成功確率(%)の下限とアドバイス文。評価文と同じ閾値で、上から順に判定する
+ADVICE_THRESHOLDS = [
+    (95, "このままで問題ありません。むしろ余裕があるので、ドロー・サーチ枠を減らして他の役割のカードを足す余地があります。"),
+    (85, "ほぼ完成形です。細かく詰めるなら、使用順位を見直して無駄なリソース消費がないかを確認しましょう。"),
+    (70, "あと一歩です。サーチカードを1枚増やす、または初手の枚数やリソースに余裕を持たせると安定しやすくなります。"),
+    (50, "まずはキーカードの採用枚数を見直しましょう。あわせて、リソース消費の軽いドローカードを足すと改善しやすいです。"),
+    (30, "引き込む手段が不足している可能性があります。ドロー・サーチカードの枚数を増やし、優先順位も見直してみてください。"),
+    (10, "構成の土台から見直しが必要です。キーカードの枚数、デッキ枚数、リソース枚数のバランスを再確認しましょう。"),
+]
+ADVICE_LOWEST = "このままでは達成が困難です。キーカードの枚数を増やすか、デッキ枚数を絞ることから始めてください。"
+
+
+def build_advice(probability: float) -> str:
+    """成功確率(%)に応じたアドバイス文を返す。"""
+    for threshold, message in ADVICE_THRESHOLDS:
+        if probability >= threshold:
+            return message
+    return ADVICE_LOWEST
+
+
 def generate_advice(
     deck_count: int, hand_count: int, resource_count: int, records: dict, priority: list
 ) -> dict:
     """
     現在のデッキ構成からAIアドバイスを生成する。
     """
-    # TODO: AIアドバイス生成処理を実装する
-    return {"result": "AI アドバイスの結果はここに表示される予定です。"}
+    try:
+        simulation = simulate_probability(
+            deck_count, hand_count, resource_count, records, priority
+        )
+    except ValueError as e:
+        # 入力値の不整合(キーカード未登録・枚数超過など)はそのまま案内する
+        return {"result": str(e)}
+    return {"result": build_advice(simulation["probability"])}
 
 
 @app.route("/")
