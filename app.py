@@ -5,6 +5,26 @@ from calculate import simulate_probability
 app = Flask(__name__)
 
 
+# 成功確率(%)の下限と評価文。上から順に判定し、最初に条件を満たしたものを採用する
+EVALUATION_THRESHOLDS = [
+    (95, "成功確率は非常に高く、安定してキーカードに到達できる構築です。"),
+    (85, "成功確率は高く、十分実用的な構築です。"),
+    (70, "成功確率は良好です。さらに安定させたい場合は、ドロー・サーチ枠の見直しを検討してください。"),
+    (50, "成功確率は標準的です。キーカードの枚数や、ドロー・サーチ枠の追加で改善の余地があります。"),
+    (30, "成功確率はやや低めです。キーカードやドロー・サーチカードの増量、使用順位の見直しを検討してください。"),
+    (10, "成功確率は低めです。デッキ構成や初手枚数・リソース枚数を大きく見直すことをおすすめします。"),
+]
+EVALUATION_LOWEST = "成功確率は非常に低く、現在の構成ではキーカードへの到達がほぼ見込めません。"
+
+
+def build_evaluation(probability: float) -> str:
+    """成功確率(%)に応じた評価文を返す。"""
+    for threshold, message in EVALUATION_THRESHOLDS:
+        if probability >= threshold:
+            return message
+    return EVALUATION_LOWEST
+
+
 def calculate_probability(
     deck_count: int, hand_count: int, resource_count: int, records: dict, priority: list
 ) -> dict:
@@ -14,8 +34,7 @@ def calculate_probability(
     simulation = simulate_probability(
         deck_count, hand_count, resource_count, records, priority
     )
-    # TODO: 確率に応じた評価文を生成する。いまは固定文字列。
-    evaluation = "計算結果の確率は妥当な数値です。"
+    evaluation = build_evaluation(simulation["probability"])
     return {
         **simulation,
         "evaluation": evaluation,
