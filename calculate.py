@@ -1,5 +1,8 @@
 import random
 
+# 出力する成功例(初手キーカード以外)の件数
+MAX_SUCCESS_HISTORIES = 3
+
 
 # =========================================================
 # デッキ作成
@@ -117,7 +120,7 @@ def _card_names(cards):
 
 # =========================================================
 # シミュレーション1回
-# 戻り値: (成功したか, 作業履歴の文字列リスト)
+# 戻り値: (成功したか, 初手キーカードでの成功か, 作業履歴の文字列リスト)
 # =========================================================
 def simulate_once(config):
 
@@ -153,7 +156,7 @@ def simulate_once(config):
     # -------------------------
     if any(card["type"] == "key" for card in hand):
         history.append("初手にキーカードがあった → 成功")
-        return True, history
+        return True, True, history
 
     # 使用済みカード
     used_ids = set()
@@ -169,7 +172,7 @@ def simulate_once(config):
             history.append(
                 f"使用できるカードがない(残りリソース {remaining_resource}) → 失敗"
             )
-            return False, history
+            return False, False, history
 
         # =================================================
         # カードを使用
@@ -206,7 +209,7 @@ def simulate_once(config):
             # キーカードを引いた
             if any(card["type"] == "key" for card in drawn_cards):
                 history.append("キーカードを引いた → 成功")
-                return True, history
+                return True, False, history
 
         # =================================================
         # サーチカード
@@ -229,7 +232,7 @@ def simulate_once(config):
             # -------------------------
             if any(card["type"] == "key" for card in searched_cards):
                 history.append("キーカードを発見した → 成功")
-                return True, history
+                return True, False, history
 
             # =================================================
             # サーチ後処理
@@ -312,19 +315,19 @@ def simulate_probability(
 
     success_count = 0
 
-    # 代表履歴(最初に見つかった成功例・失敗例を1件ずつ保持)
-    success_history = None
-    failure_history = None
+    # 代表履歴(初手キーカード以外の成功例を、最初に見つかった順に最大件数まで保持)
+    success_histories = []
 
     for _ in range(simulations):
-        result, history = simulate_once(config)
+        result, is_opening_success, history = simulate_once(config)
 
         if result:
             success_count += 1
-            if success_history is None:
-                success_history = history
-        elif failure_history is None:
-            failure_history = history
+            if (
+                not is_opening_success
+                and len(success_histories) < MAX_SUCCESS_HISTORIES
+            ):
+                success_histories.append(history)
 
     failure_count = simulations - success_count
 
@@ -335,6 +338,5 @@ def simulate_probability(
         "failure": failure_count,
         "simulations": simulations,
         "probability": probability,
-        "success_history": success_history or [],
-        "failure_history": failure_history or [],
+        "success_histories": success_histories,
     }

@@ -237,8 +237,14 @@ function formatCalcResult(result){
     }
     history.forEach((h, i) => lines.push(`  ${i + 1}. ${h}`));
   };
-  appendHistory('作業履歴（成功例）', result.success_history);
-  appendHistory('作業履歴（失敗例）', result.failure_history);
+  const successHistories = result.success_histories ?? [];
+  if(successHistories.length === 0){
+    appendHistory('作業履歴（成功例）', []);
+  } else {
+    successHistories.forEach((history, i) => {
+      appendHistory(`作業履歴（成功例 ${i + 1}）`, history);
+    });
+  }
   return lines.join('\n');
 }
 
